@@ -16,16 +16,17 @@ class config_data:
     def __init__(self):
         # sys.argv = ['The python file', '--mode=analyze' ,'--outputdir=O:/ADHC Output/WmicFiles/']        
         # sys.argv = ['The python file', '--mode=create' ,'--outputdir=O:/ADHC Output/WmicFiles/']
+        # sys.argv = ['The python file', '--mode=dbload' , '--outputdir=P:/Output/WmicFiles/']
         
         # sys.argv = ['The python file', '--mode=analyze']
         # sys.argv = ['The python file', '--mode=create', '--loglevel=info']
                 
         # sys.argv = ['The python file', '--mode=create']
-        # sys.argv = ['The python file', '--mode=dbload']
+        
         # sys.argv = ['The python file', '--mode=analyze']
         
         # Determine other environment variables
-        self.Version = "Version 02 Release 08.07"
+        self.Version = "Version 02 Release 08.08"
         self.PythonVersion = sys.version
        
         self.PythonFile = os.path.realpath(__file__)
