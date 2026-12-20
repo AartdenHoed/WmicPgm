@@ -26,7 +26,7 @@ class config_data:
         # sys.argv = ['The python file', '--mode=analyze']
         
         # Determine other environment variables
-        self.Version = "Version 02 Release 08.08"
+        self.Version = "Version 02 Release 08.09"
         self.PythonVersion = sys.version
        
         self.PythonFile = os.path.realpath(__file__)
@@ -649,7 +649,7 @@ class WMIC_dbload:
         else:                
                 print (ComponentName + " not found - will be inserted")
                 query = "INSERT INTO dbo.Component (ComponentNameTemplate,VendorID,Authorized,Origin) VALUES (?,?,?,?)"
-                self.cursor.execute(query, ComponentName,VendorID,"N","WMIC")
+                self.cursor.execute(query, ComponentName,VendorID,"N","WMIC-X")
                 self.cursor.commit()
                 self.cursor.execute("SELECT @@IDENTITY AS ID")
                 ComponentID = self.cursor.fetchone()[0]
