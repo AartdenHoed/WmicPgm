@@ -26,7 +26,7 @@ class config_data:
         # sys.argv = ['The python file', '--mode=analyze']
         
         # Determine other environment variables
-        self.Version = "Version 02 Release 08.09"
+        self.Version = "Version 02 Release 08.12"
         self.PythonVersion = sys.version
        
         self.PythonFile = os.path.realpath(__file__)
@@ -508,16 +508,19 @@ class WMIC_dbload:
         self.versval = header[self.verspos:self.verspos+7]
         self.ven_end = self.verspos - 1
 
-        self.vers_end = len(header)
+        self.origpos = header.find("Origin")
+        self.origval = header[self.origpos:self.origpos+6]
+        self.vers_end = self.origpos - 1
 
-        # print (self.compval, self.timeval, self.idateval, self.ilocval, self.nameval, self.venval, self.versval)
+        self.orig_end = len(header)
+
+        # print (self.compval, self.timeval, self.idateval, self.ilocval, self.nameval, self.venval, self.versval, self.origval)
         
         
 
     def load (self,line,dsn,host):
         self.ok = "Ok"
         
-        self.vers_end = len(line) - 2 # account for CRLF (x'0D0A')
         ComputerName = line[self.comppos:self.comp_end]
         VendorName = line[self.venpos:self.ven_end]
         ComponentName = line[self.namepos:self.name_end]
@@ -688,8 +691,13 @@ class WMIC_dbload:
                     self.cursor2.commit()
                     self.install_date = self.install_date + 1        
         else:
-            print ("Component " + ComponentName + " not found on computer " + ComputerName +", add it") 
+            # print ("====> ", self.qdatestring, InstallDate)
+            print ("Component " + ComponentName + " not found on computer " + ComputerName +", add it")
+            
             query = "INSERT INTO dbo.Installation (ComputerID,ComponentID,ComponentName, Release,InstallDate,Location,MeasuredDateTime,StartDateTime,EndDateTime,Count) Values(?,?,?,?,?,?,?,?,NULL,?)"
+            # print (ComponentName, len(ComponentName))
+            # print (Release, len(Release))
+            # print (InstallLocation, len(InstallLocation))
             self.cursor2.execute(query, ComputerID, ComponentID, ComponentName, Release,InstallDate,InstallLocation,self.qdatestring,self.qdatestring,1)
             self.cursor2.commit()
             self.install_added = self.install_added + 1
@@ -856,7 +864,7 @@ class WMIC_dslist:
                     logmsg = "   -  {} - DELETED".format(item2[0:1])
                     current_log.log_msg(logmsg,"debug",21)
                     logmsg = "Old WMIC file deleted: " + str(*item2[0:1])
-                    current_log.log_msg(logmsg,"info",12)
+                    current_log.log_msg(logmsg,"info",12)                   
                 else:
                     logmsg = "   -  {} - NO ACTION".format(item2[0:1])
                     current_log.log_msg(logmsg,"debug",22)
@@ -1154,7 +1162,13 @@ elif envir.MyMode == "dbload":
             os.remove(curds)
             logmsg = "Input file " + curds +  " now deleted"
             print (logmsg)
+            current_log.log_msg(logmsg,"info",86)
             
+            # delete csv file too
+            csvfile = curds.replace(".txt", ".csv")
+            os.remove(csvfile)
+            logmsg = "Associated csv file " + csvfile +  " now deleted"            
+            print (logmsg)
             current_log.log_msg(logmsg,"info",86)
 
             if (goodfile == "Ok") :                                             # only if file has not been skipped
@@ -1215,10 +1229,13 @@ elif envir.MyMode == "analyze":
         compval = firstrec[comppos:comppos+7]
         timepos = firstrec.find("Timestamp")
         timeval = firstrec[timepos:timepos+9]
+        origpos = firstrec.find("Origin")
+        origval = firstrec[origpos:origpos+6]
         name_end = venpos - 1
         ven_end = verspos - 1
         comp_end = timepos - 1
         time_end = timepos + 19
+        vers_end = origpos - 1
         
         # print (namepos,nameval,venpos,venval,verspos,versval)
         # print (len(firstrec), ">>> "+firstrec + " <<<")
@@ -1232,8 +1249,7 @@ elif envir.MyMode == "analyze":
                     timestamp = nextrec[timepos:time_end].strip()
                     
                     venval = nextrec[venpos:ven_end].strip()
-
-                    vers_end = len(nextrec)
+                    
                     versval = nextrec[verspos:vers_end].strip()
                     
                     # print ("Vendor = ", venval, " Component = ", nameval, " Version = ", versval, "Computer = ",compname," Timestamp = ", timestamp )
