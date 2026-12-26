@@ -26,7 +26,7 @@ class config_data:
         # sys.argv = ['The python file', '--mode=analyze']
         
         # Determine other environment variables
-        self.Version = "Version 02 Release 08.12"
+        self.Version = "Version 02 Release 08.14"
         self.PythonVersion = sys.version
        
         self.PythonFile = os.path.realpath(__file__)
@@ -473,6 +473,7 @@ class WMIC_dbload:
         self.install_date = 0
         self.install_added = 0
         self.install_ended = 0
+        self.install_old = 0
 
         self.uniq_computer = []
         self.uniq_vendor = []
@@ -640,7 +641,7 @@ class WMIC_dbload:
 
         if (componentfound):
             if (VID != VendorID) :
-                logmsg = "Vendor ID mismatch: VENDOR table contains {0}, COMPONENT table contains {1}".format(VendorID, VID)
+                logmsg = "Vendor ID mismatch for (3): VENDOR table contains {0}, COMPONENT table contains {1}".format(VendorID, VID, ComponentName)
                 print (logmsg)
                 current_log.log_msg(logmsg,"error",85)
                 self.Error = True
@@ -692,7 +693,7 @@ class WMIC_dbload:
                     self.install_date = self.install_date + 1        
         else:
             # print ("====> ", self.qdatestring, InstallDate)
-            print ("Component " + ComponentName + " not found on computer " + ComputerName +", add it")
+            print ("Component " + ComponentName + " " + Release + " not found in database for computer " + ComputerName +", add it")
             
             query = "INSERT INTO dbo.Installation (ComputerID,ComponentID,ComponentName, Release,InstallDate,Location,MeasuredDateTime,StartDateTime,EndDateTime,Count) Values(?,?,?,?,?,?,?,?,NULL,?)"
             # print (ComponentName, len(ComponentName))
@@ -712,6 +713,15 @@ class WMIC_dbload:
                 and (ComponentID not in (select ComponentID from [Sympa].[dbo].[Component] where Origin = 'Manual'))"""
         self.install_ended = self.cursor2.execute(query, self.qdatestring, self.qdatestring, self.cid, self.qdatestring).rowcount
         self.cursor2.execute(query, self.qdatestring, self.qdatestring, self.cid, self.qdatestring)
+        self.cursor2.commit()
+
+        # Also delete all entries with an enddate of more than 500 days ago, don't do this for manual entries
+        print ("Delete installations with enddate of more than 500 days ago for " + str(self.cid))
+        query = """DELETE FROM [dbo].[Installation]
+                    WHERE ComputerID = ? and datediff(dd,EndDateTime,GETDATE()) > 500
+                    and (ComponentID not in (select ComponentID from [Sympa].[dbo].[Component] where Origin = 'Manual'))"""
+        self.install_old = self.cursor2.execute(query, self.cid).rowcount
+        self.cursor2.execute(query, self.cid)
         self.cursor2.commit()
         
      
@@ -1192,11 +1202,14 @@ elif envir.MyMode == "dbload":
         componenttotal = dbloadobj.component_exists + dbloadobj.component_added 
         logmsg = "Total components = "+ str(componenttotal) + " *** existing = " + str(dbloadobj.component_exists) + " *** added = " + str(dbloadobj.component_added)
         print (logmsg)
-        current_log.log_msg(logmsg,"info",88)
-        
+        current_log.log_msg(logmsg,"info",88)        
         
         installtotal = dbloadobj.install_count + dbloadobj.install_date + dbloadobj.install_added + dbloadobj.install_ended 
         logmsg = "Total installations = "+ str(installtotal) +  " *** added = " + str(dbloadobj.install_added) + " *** actualized date = " + str(dbloadobj.install_date) + " *** counter updated = " + str(dbloadobj.install_count) + " *** ended = " + str(dbloadobj.install_ended)                   
+        print (logmsg)
+        current_log.log_msg(logmsg,"info",88)
+
+        logmsg = "Old installations (ended > 500 day ago) deleted = " + str(dbloadobj.install_old )                   
         print (logmsg)
         current_log.log_msg(logmsg,"info",88)
         
